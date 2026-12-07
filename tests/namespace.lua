@@ -59,6 +59,7 @@ local function run(savedDB, savedCharDB, isMainline)
     function methods:CreateFontString() return widget() end
     function methods:CreateTexture() return widget() end
     function methods:SetText(text) self.text = text end
+    function methods:SetMovable(movable) self.movable = movable end
     function methods:GetText() return self.text end
     function methods:SetChecked(checked) self.checked = checked end
     function methods:GetChecked() return self.checked end
@@ -82,10 +83,12 @@ local function run(savedDB, savedCharDB, isMainline)
         if self.scripts.OnShow then self.scripts.OnShow(self) end
     end
 
-    globals.CreateFrame = function(_, name)
+    globals.CreateFrame = function(_, name, parent, template)
         assert(name == nil, "Addon frames must be anonymous")
         local frame = widget()
         frame.Text = widget()
+        frame.template = template
+        if parent then parent.children[#parent.children + 1] = frame end
         frames[#frames + 1] = frame
         return frame
     end
@@ -112,10 +115,17 @@ local function run(savedDB, savedCharDB, isMainline)
         NewTicker = function() return { Cancel = function() end } end,
     }
     globals.UIDropDownMenu_SetWidth = function() end
-    globals.UIDropDownMenu_SetSelectedValue = function(frame, value) frame.selected = value end
+    globals.UIDropDownMenu_SetSelectedValue = function(frame, value)
+        frame.selected = value
+        frame.displayText = "stale"
+    end
+    globals.UIDropDownMenu_SetText = function(frame, text) frame.displayText = text end
     globals.UIDropDownMenu_Initialize = function(frame, callback) frame.initialize = callback end
     globals.UIDropDownMenu_CreateInfo = function() return {} end
-    globals.UIDropDownMenu_AddButton = function() end
+    local dropdownItems
+    globals.UIDropDownMenu_AddButton = function(info)
+        if dropdownItems then dropdownItems[#dropdownItems + 1] = info end
+    end
     local categories = {}
     globals.Settings = {
         RegisterCanvasLayoutCategory = function(frame)
@@ -185,6 +195,12 @@ local function run(savedDB, savedCharDB, isMainline)
     event("ADDON_LOADED", "QuestLogCollapse")
     assert(ns.db == globals.QuestLogCollapseDB)
     assert(ns.charDB == globals.QuestLogCollapseCharDB)
+    local controlsFrame
+    for _, frame in ipairs(frames) do
+        if frame.movable then controlsFrame = frame end
+    end
+    assert(controlsFrame and controlsFrame:IsShown() == (ns.charDB.showControlsFrame ~= false),
+        "Saved controls visibility not applied")
     if savedDB then assert(ns.db == savedDB, "Saved DB identity changed") end
     if savedCharDB then assert(ns.charDB == savedCharDB, "Character DB identity changed") end
     local originalProfile = ns.GetCurrentQLCProfile()
@@ -196,8 +212,38 @@ local function run(savedDB, savedCharDB, isMainline)
     end
 
     event("PLAYER_ENTERING_WORLD")
-    local expectedCategories = isMainline and 5 or 3
+    local expectedCategories = isMainline and 6 or 4
     assert(#categories == expectedCategories, "Settings categories not registered")
+    local iconsPanel = categories[4]
+    iconsPanel:Show()
+    local iconDropdown, controlsCheck
+    for _, child in ipairs(iconsPanel.children) do
+        if child.template == "UIDropDownMenuTemplate" then iconDropdown = child end
+        if child.template == "InterfaceOptionsCheckButtonTemplate" then controlsCheck = child end
+    end
+    assert(iconDropdown and controlsCheck and controlsCheck:GetChecked() == ns.charDB.showControlsFrame,
+        "Icons settings did not initialize")
+    assert(iconDropdown.displayText == "Both", "Saved icon location was not displayed")
+    dropdownItems = {}
+    iconDropdown.initialize()
+    assert(#dropdownItems == 4, "Icon locations missing")
+    for _, item in ipairs(dropdownItems) do
+        item.func()
+        assert(ns.charDB.iconLocation == item.value and iconDropdown.selected == item.value,
+            "Icon location not saved")
+        assert(iconDropdown.displayText == item.text, "Selected icon location not displayed")
+    end
+    ns.charDB.iconLocation = "compartment"
+    iconsPanel:Hide()
+    iconsPanel:Show()
+    assert(iconDropdown.displayText == "Addon compartment", "Reopened panel did not display saved location")
+    controlsCheck:SetChecked(false)
+    controlsCheck.scripts.OnClick(controlsCheck)
+    assert(ns.charDB.showControlsFrame == false and not controlsFrame:IsShown(), "Controls were not hidden")
+    controlsCheck:SetChecked(true)
+    controlsCheck.scripts.OnClick(controlsCheck)
+    assert(ns.charDB.showControlsFrame == true and controlsFrame:IsShown(), "Controls were not restored")
+    dropdownItems = nil
     assert(globals.SLASH_QUESTLOGCOLLAPSE1 == "/qlc")
     assert(globals.SLASH_QUESTLOGCOLLAPSE2 == "/questlogcollapse")
     assert(globals.SlashCmdList.QUESTLOGCOLLAPSE == ns.HandleSlashCommand)
@@ -402,7 +448,7 @@ local profile = {
     dungeons = { collapseCampaigns = false },
 }
 local db = { profiles = { Default = {}, Existing = profile } }
-local charDB = { currentProfile = "Existing" }
+local charDB = { currentProfile = "Existing", showControlsFrame = false }
 run(db, charDB, false)
 assert(db.profiles.Existing == profile)
 assert(profile.enabled == false and profile.dungeons.collapseCampaigns == false)
