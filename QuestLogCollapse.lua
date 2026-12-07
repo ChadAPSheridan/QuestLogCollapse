@@ -1,8 +1,8 @@
 -- QuestLogCollapse: Automatically fades quest tracker sections when entering instances
 -- Author: Gaspode
 -- Contributors: Artherion77
--- Version: 1.7.4
--- Updated: 2026-11-21
+-- Version: 1.7.5
+-- Updated: 2026-12-06
 
 -- TAINT PROTECTION STRATEGY:
 -- Implemented namespace to avoid global variable pollution
@@ -10,7 +10,7 @@
 
 -- Use addon namespace to prevent global variable pollution and taint
 local addonName, ns = ...
-local ADDON_VERSION = "1.7.4"
+local ADDON_VERSION = "1.7.5"
 
 -- Create addon frame (local to prevent global pollution)
 local QuestLogCollapse = CreateFrame("Frame")
@@ -739,6 +739,8 @@ local function OnAddonLoaded(loadedAddonName)
     end
 
     ns.InitializeConfigDB()
+    ns.UpdateControlsVisibility()
+    if ns.UpdateIcons then ns.UpdateIcons() end
     local position = ns.charDB and ns.charDB.toggleButtonPosition
     if position then
         controlsFrame:ClearAllPoints()
@@ -844,6 +846,7 @@ QuestLogCollapse:SetScript("OnEvent", function(self, event, ...)
     elseif event == "PLAYER_ENTERING_WORLD" then
         -- Mark as fully loaded after player enters world
         isFullyLoaded = true
+        if ns.UpdateIcons then ns.UpdateIcons() end
         DebugPrint("Player entered world - addon fully loaded")
     elseif event == "ZONE_CHANGED_NEW_AREA" then
         SetMapSystemBusy(8)
@@ -1137,6 +1140,14 @@ controlsFrame:SetMovable(true)
 controlsFrame:SetClampedToScreen(true)
 controlsFrame:EnableMouse(true)
 
+function ns.UpdateControlsVisibility()
+    if not ns.charDB or ns.charDB.showControlsFrame ~= false then
+        controlsFrame:Show()
+    else
+        controlsFrame:Hide()
+    end
+end
+
 local function StartControlsDrag()
     controlsFrame:StartMoving()
 end
@@ -1172,7 +1183,7 @@ toggleIcon:SetTexture(showIconPath)
 toggleIcon:SetSize(16, 16)
 toggleIcon:SetPoint("CENTER")
 EnableControlsDrag(toggleButton)
-toggleButton:SetScript("OnClick", function()
+function ns.ToggleTrackers()
     if not isFullyLoaded then
         print("|cff00ff00QuestLogCollapse|r Tracker is not ready yet")
         return
@@ -1221,7 +1232,8 @@ toggleButton:SetScript("OnClick", function()
             print("|cff00ff00QuestLogCollapse|r Sections hidden; protected mouse controls will update after combat")
         end
     end
-end)
+end
+toggleButton:SetScript("OnClick", ns.ToggleTrackers)
 
 local function CanDropGrayQuests()
     return C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo
@@ -1369,7 +1381,7 @@ dropGrayButton:SetSize(80, 22)
 dropGrayButton:SetPoint("BOTTOMRIGHT", controlsFrame, "BOTTOMRIGHT", -4, 4)
 dropGrayButton:SetText("Drop Grays")
 EnableControlsDrag(dropGrayButton)
-dropGrayButton:SetScript("OnClick", function()
+function ns.DropGrayQuests()
     if not isFullyLoaded then
         print("|cff00ff00QuestLogCollapse|r Quest log is not ready yet.")
     elseif InCombatLockdown() then
@@ -1384,7 +1396,8 @@ dropGrayButton:SetScript("OnClick", function()
             ShowDropGrayDialog(quests)
         end
     end
-end)
+end
+dropGrayButton:SetScript("OnClick", ns.DropGrayQuests)
 
 -- WoW discovers slash commands through these global registrations.
 _G.SLASH_QUESTLOGCOLLAPSE1 = "/qlc"

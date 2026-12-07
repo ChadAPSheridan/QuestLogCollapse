@@ -3,11 +3,13 @@
 ## Notes: Automatically makes configured quest tracker sections transparent in instances
 ## Author: Gaspode
 ## Contributors: Artherion77
-## Version: 1.7.4
-## Updated: 2026-11-21
+## Version: 1.7.5
+## Updated: 2026-12-06
 
 ## SavedVariables: QuestLogCollapseDB
 ## SavedVariablesPerCharacter: QuestLogCollapseCharDB
+## IconTexture: Interface\AddOns\QuestLogCollapse\Media\QLC.tga
 
 QuestLogCollapse.lua
 QuestLogCollapse_Config.lua
+QuestLogCollapse_Icons.lua

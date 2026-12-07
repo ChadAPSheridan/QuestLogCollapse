@@ -1,8 +1,8 @@
 -- QuestLogCollapse Configuration Panel
 -- Author: Gaspode
 -- Contributors: Artherion77 (significant ui revamp in 1.4.0)
--- Version: 1.7.4
--- Updated: 2026-11-21
+-- Version: 1.7.5
+-- Updated: 2026-12-06
 
 -- WOW FOREVER'S PROJECT ID IS: 18
 
@@ -227,6 +227,8 @@ local function InitializeConfigDB()
     ns.charDB = _G.QuestLogCollapseCharDB or {}
     _G.QuestLogCollapseDB = ns.db
     _G.QuestLogCollapseCharDB = ns.charDB
+    if ns.charDB.iconLocation == nil then ns.charDB.iconLocation = "both" end
+    if ns.charDB.showControlsFrame == nil then ns.charDB.showControlsFrame = true end
 
     if not ns.db.profiles then
         ns.db.profiles = { ["Default"] = getDefaultProfile() }
@@ -856,6 +858,69 @@ local function CreateBasicOptionsPanel()
     return basicPanel
 end
 
+local function CreateIconsPanel()
+    local panel = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOP", panel, "TOP", 0, -20)
+    title:SetText("QuestLogCollapse - Icons")
+
+    local label = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    label:SetPoint("TOPLEFT", panel, "TOPLEFT", 20, -65)
+    label:SetText("Icon location")
+
+    local dropdown = CreateFrame("Frame", nil, panel, "UIDropDownMenuTemplate")
+    dropdown:SetPoint("TOPLEFT", label, "BOTTOMLEFT", -15, -5)
+    UIDropDownMenu_SetWidth(dropdown, 180)
+    local locations = {
+        { value = "none", text = "None" },
+        { value = "minimap", text = "Minimap" },
+        { value = "compartment", text = "Addon compartment" },
+        { value = "both", text = "Both" },
+    }
+    local function RefreshIconLocation()
+        local selected = ns.charDB.iconLocation
+        UIDropDownMenu_SetSelectedValue(dropdown, selected)
+        for _, location in ipairs(locations) do
+            if location.value == selected then
+                UIDropDownMenu_SetText(dropdown, location.text)
+                break
+            end
+        end
+    end
+    UIDropDownMenu_Initialize(dropdown, function()
+        for _, location in ipairs(locations) do
+            local info = UIDropDownMenu_CreateInfo()
+            info.text, info.value = location.text, location.value
+            info.checked = ns.charDB.iconLocation == location.value
+            info.func = function()
+                ns.charDB.iconLocation = location.value
+                RefreshIconLocation()
+                ns.UpdateIcons()
+            end
+            UIDropDownMenu_AddButton(info)
+        end
+    end)
+    Tip(dropdown, "Icon location",
+        "The addon compartment is available only on supported clients.",
+        "Use /qlc config if both icons are hidden.")
+
+    local controls = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
+    controls:SetPoint("TOPLEFT", dropdown, "BOTTOMLEFT", 15, -15)
+    controls.Text:SetText("Show controls frame")
+    controls:SetScript("OnClick", function(self)
+        ns.charDB.showControlsFrame = not not self:GetChecked()
+        ns.UpdateControlsVisibility()
+    end)
+    panel.OnShow = function()
+        RefreshIconLocation()
+        controls:SetChecked(ns.charDB.showControlsFrame)
+    end
+    panel.OnRefresh = panel.OnShow
+    panel:HookScript("OnShow", panel.OnShow)
+    panel:Hide()
+    return panel
+end
+
 -- ============================================================
 -- EVENTS + REGISTRATION
 -- ============================================================
@@ -879,13 +944,14 @@ configEventFrame:SetScript("OnEvent", function(self, event)
             local basicOpts    = CreateBasicOptionsPanel()
             local instPanel    = BuildContainerPanel("Instances", instanceTypes, false)
             local pvpPanel     = BuildContainerPanel("PvP", pvpTypes, false)
+            local iconsPanel   = CreateIconsPanel()
             local housingPanel, legacyPanel
             if WOW_PROJECT_ID == WOW_PROJECT_MAINLINE then
                 housingPanel = BuildContainerPanel("Housing", housingTypes, false)
                 legacyPanel = BuildContainerPanel("Legacy", legacyTypes, true)
             end
 
-            allPanels          = { basicOpts, instPanel, pvpPanel}
+            allPanels          = { basicOpts, instPanel, pvpPanel, iconsPanel }
             if WOW_PROJECT_ID == WOW_PROJECT_MAINLINE then
                 table.insert(allPanels, housingPanel)
                 table.insert(allPanels, legacyPanel)
@@ -904,6 +970,7 @@ configEventFrame:SetScript("OnEvent", function(self, event)
             end
             RegSub(instPanel, "Instances")
             RegSub(pvpPanel, "PvP")
+            RegSub(iconsPanel, "Icons")
             if WOW_PROJECT_ID == WOW_PROJECT_MAINLINE then
                 RegSub(housingPanel, "Housing")
                 RegSub(legacyPanel, "Legacy")

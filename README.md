@@ -27,6 +27,7 @@ profiles and `collapse*` setting keys remain compatible; `/qlc collapse` and
 - **Debug Mode**: Optional debug messages to track addon behavior
 - **Manual Control**: Commands to set configured sections to alpha 0 or restore all sections to alpha 1
 - **Show/Hide Button**: A moveable on-screen eye button to override the current state when needed
+- **Minimap and Addon Compartment**: Open settings or access tracker and gray-quest actions
 - **Drop Gray Quests**: Choose eligible gray-difficulty quests to abandon using the on-screen button
 - **No Native Collapse Calls**: Alpha changes avoid the native collapse/expand update path; this is not a guarantee against all Blizzard taint bugs
 - **Lightweight**: Minimal performance impact with efficient event handling
@@ -57,6 +58,14 @@ those under collapsed quest-log headers. All listed quests are checked by defaul
 uncheck any you want to keep before confirming. Quest progress and associated
 quest items may be lost. Hidden or non-abandonable quests are excluded, and the
 action is unavailable during combat.
+
+Left-click the minimap icon or addon-compartment entry to open configuration;
+right-click either for configuration, show/hide tracker, and drop-gray actions.
+Left-drag the minimap icon to move it. The **Icons** configuration page selects
+the minimap icon, addon compartment, both (default), or neither, and can hide
+the controls frame. These choices and the minimap position are per character.
+The addon compartment is available only on supported clients; `/qlc config`
+remains available if icons are hidden or the compartment is unavailable.
 
 - `/qlc` or `/questlogcollapse` - Show help menu
 - `/qlc config` - Open the configuration panel (recommended)
@@ -211,7 +220,8 @@ Run `lua5.1 tests/namespace.lua` from the repository root to check namespace
 isolation, saved-variable identity, settings registration, and deferred operations
 with a mocked WoW environment. The checks also cover per-section alpha values,
 Scenario support, unchanged native collapsed state, and combat/map deferral.
-Run `lua5.1 tests/button.lua` to check the standalone show/hide button and its queue.
+Run `lua5.1 tests/button.lua` to check the standalone show/hide button and its queue,
+and `lua5.1 tests/icons.lua` to check the minimap and addon-compartment actions.
 
 ## Compatibility
 
@@ -295,6 +305,12 @@ Feel free to submit issues, feature requests, or pull requests to improve this a
 This project is open source. Feel free to modify with attribution and distribute as needed.
 
 ## Changelog
+
+### Version 1.7.5
+
+- Add minimap and config drawer options for controls.
+
+- Updated config panel with icons page for controlling showing/hiding of minimap icons and control panes.
 
 ### Version 1.7.4
 
